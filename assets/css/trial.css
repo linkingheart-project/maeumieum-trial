@@ -1,0 +1,28 @@
+/* 체험 사이트에만 쓰는 모양 */
+#tr-time { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid #d5dbe4; border-radius: 8px; background: #fff; color: #1f2a3a; font-size: 14px; white-space: nowrap; flex: none; }
+.pagehead > #tr-time { margin-left: auto; }
+#tr-time small { font-size: 13px; color: #445064; } #tr-time b { font-variant-numeric: tabular-nums; font-size: 15px; }
+#tr-time.low { background: #fbf7e9; border-color: #d8c48d; color: #403100; } #tr-time.low small { color: #403100; }
+#tr-time.free { position: fixed; top: 14px; right: 14px; z-index: 30; }
+#tr-time a { color: #1c62c4; font-weight: 600; text-decoration: none; }
+body.solo #tr-time, body.embed #tr-time { display: none; }
+#tr-files { display: block; width: 100%; margin-top: 6px; padding: 7px 8px; border: 1px solid #a9c3e8; border-radius: 8px; background: #eaf1fb; color: #174a8c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+#tr-dlg { width: min(640px, 94vw); box-sizing: border-box; border: 0; border-radius: 12px; padding: 24px; background: #fff; color: #1f2a3a; word-break: keep-all; } #tr-dlg::backdrop { background: rgba(20, 30, 48, .45); }
+#tr-dlg h2 { margin: 0 0 10px; font-size: 20px; } #tr-dlg p { margin: 0 0 12px; font-size: 15px; line-height: 1.6; color: #445064; } #tr-dlg ul { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid #dde4ee; } #tr-dlg li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 2px; border-bottom: 1px solid #dde4ee; } #tr-dlg li b { display: block; font-size: 16px; } #tr-dlg li span { font-size: 14px; color: #445064; } #tr-dlg li .btn { flex: none; } #tr-dlg .tr-foot { margin: 0; text-align: right; }
+@media (max-width: 760px) { #mtop #tr-time { height: 32px; padding: 0 8px; margin-left: auto; } #mtop #tr-time small { display: none; } #mtop #msave { display: none; } #tr-time.free { top: 10px; right: 10px; height: 32px; } }
+@media print { #tr-time { display: none !important; } }
+html[data-look="1"] #rail, html[data-look="1"] #mnav, html[data-look="1"] #msave { display: none !important; }
+html[data-look="1"] body { display: block; padding-left: 0; } html[data-look="1"] main { margin-left: 0; max-width: none; width: auto; }
+
+@font-face { font-family: Pretendard; font-weight: 45 920; font-display: swap; src: url('../fonts/PretendardVariable.woff2') format('woff2'); }
+.tr-page { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; box-sizing: border-box; background: #eff3f9; color: #1f2a3a; font-family: Pretendard, 'Malgun Gothic', sans-serif; word-break: keep-all; }
+.tr-card { width: min(520px, 100%); box-sizing: border-box; background: #fff; border: 1px solid #dde4ee; border-radius: 12px; padding: 36px 40px 32px; }
+.tr-logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 700; } .tr-logo img { width: 44px; height: auto; }
+.tr-card h1 { margin: 14px 0 22px; text-align: center; font-size: 28px; line-height: 1.3; }
+.tr-main { margin: 0 0 18px; padding: 16px; border-radius: 8px; background: #eaf1fb; color: #174a8c; font-size: 18px; font-weight: 700; text-align: center; line-height: 1.5; }
+.tr-card ul { list-style: none; margin: 0 0 22px; padding: 0; font-size: 16px; line-height: 1.6; } .tr-card li { padding: 11px 2px; border-bottom: 1px solid #e6ebf2; }
+.tr-go { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 8px; background: #1c62c4; color: #fff; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; } .tr-go:hover { background: #174f9e; } .tr-go:disabled { background: #6c88ad; cursor: default; } .tr-go:focus-visible, .tr-flow:focus-visible { outline: 3px solid #86b0f0; outline-offset: 2px; }
+.tr-err { margin: 12px 0 0; color: #a2352b; text-align: center; font-size: 15px; } .tr-err:empty { display: none; }
+.tr-end { background: #fff; text-align: center; } .tr-end img { width: 76px; height: auto; } .tr-end h1 { margin: 14px 0 16px; font-size: 28px; } .tr-end p { margin: 0 0 10px; font-size: 18px; line-height: 1.6; color: #333f50; }
+.tr-flow { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 26px; padding: 18px 30px; border: 1px solid #1c62c4; border-radius: 10px; color: #1c62c4; font-size: 17px; font-weight: 700; text-decoration: none; } .tr-flow:hover { background: #eef4fc; }
+@media (max-width: 560px) { .tr-card { padding: 28px 20px 24px; } .tr-card h1, .tr-end h1 { font-size: 24px; } .tr-main { font-size: 17px; } .tr-end p { font-size: 16px; } }

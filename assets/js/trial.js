@@ -1,0 +1,45 @@
+/* 체험 사이트: 기기마다 4시간만 쓸 수 있게 하고, 남은 시간을 보여 준다. 다른 화면 파일보다 먼저 열린다 */
+(() => {
+  const KEY = 'mie-trial', page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index', q = new URLSearchParams(location.search), ls = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
+  const T = window.LTC_TRIAL = { look: page === 'flow' && q.get('look') === '1', inner: false };
+  try { T.inner = window.top !== window.self; } catch (e) { T.inner = true; }
+  const root = document.documentElement; if (T.look) root.dataset.look = '1';
+
+  /* 같은 기기인지 알아보는 특징: 화면 크기, 그래픽, 브라우저 종류 */
+  T.traits = () => { let g = ''; try { const c = document.createElement('canvas').getContext('webgl'), x = c.getExtension('WEBGL_debug_renderer_info'); g = c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER); } catch (e) { /* 모름 */ } const n = navigator; return [n.userAgent.replace(/\d+(\.\d+)*/g, '#'), screen.width, screen.height, window.devicePixelRatio, n.hardwareConcurrency, n.maxTouchPoints, n.language, Intl.DateTimeFormat().resolvedOptions().timeZone, g].join('|').slice(0, 590); };
+  T.ask = async (act) => { const was = ls() || {}, r = await fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', body: JSON.stringify({ act, id: was.id, look: T.traits() }) }); if (r.status === 429) throw Error('many'); if (!r.ok) throw Error('server'); const v = await r.json(); if (v.id) ls({ id: v.id, end: v.end, gap: v.now - Date.now(), at: Date.now() }); return v; };
+  T.left = () => { const s = ls(); return s && s.end ? s.end - (Date.now() + (s.gap || 0)) : null; };
+  if (T.inner || page === 'start' || page === 'end') return;
+  const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
+  if (left === null) { go('start.html'); return; }
+  if (left <= 0) { if (!T.look) go('end.html'); } else if (T.look) root.dataset.early = '1';
+  const check = () => T.ask('check').then((v) => { if (v.state === 'new') go('start.html'); else if (v.state === 'over' && !T.look) go('end.html'); }).catch(() => {});
+  if (Date.now() - ((ls() || {}).at || 0) > 1800000) check(); setInterval(check, 1800000);
+
+  /* 남은 시간: 제목 줄 오른쪽 끝, 휴대폰은 위 띠 오른쪽 */
+  const chip = document.createElement('span'); chip.id = 'tr-time'; chip.setAttribute('role', 'timer');
+  const two = (n) => String(n).padStart(2, '0');
+  function tick() { const ms = T.left(); if (T.look) { chip.innerHTML = '<a href="end.html">보기 전용 · 닫기</a>'; return; } if (ms === null || ms <= 0) { go('end.html'); return; } const s = Math.ceil(ms / 1000); chip.className = s <= 1800 ? 'low' : ''; const t = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; if (!chip.firstChild) chip.innerHTML = '<small>남은 시간</small> <b></b>'; chip.querySelector('b').textContent = t; }
+  function seat() { const small = window.matchMedia('(max-width: 760px)').matches, at = small ? document.querySelector('#mtop') : document.querySelector('#app .pagehead .actions') || document.querySelector('#app .pagehead') || null, to = at || document.body; if (chip.parentElement !== to || (to === at && chip !== at.lastElementChild)) { to.appendChild(chip); chip.classList.toggle('free', !at); } chip.classList.toggle('free', !at); }
+  document.addEventListener('DOMContentLoaded', () => {
+    tick(); setInterval(tick, 1000); seat(); new MutationObserver(seat).observe(document.body, { childList: true, subtree: true });
+    if (T.look) document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !a.closest('#tr-time') && !/^#/.test(a.getAttribute('href'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tr-files')) window.LTC_TRIAL.files(); });
+
+  /* 올려 볼 예시 파일. 모두 지어낸 이름과 내용이다 */
+  const need = (has, n) => (has() ? Promise.resolve() : new Promise((ok, no) => { const x = document.createElement('script'); x.src = `assets/js/${n}.js?${(document.querySelector('script[src*="trial.js"]').src.split('?')[1] || '')}`; x.onload = () => ok(); x.onerror = no; document.body.appendChild(x); }));
+  T.files = () => {
+    const L = [['장기요양인정서_강보리.jpg', '장기요양인정서 사진', '1. 수급자 → 수급자 정보 → 강보리 → 초기상담·계약의 서류 대장'], ['개인별장기요양이용계획서_강보리.pdf', '이용계획서 PDF', '같은 서류 대장'], ['복지용구급여확인서_강보리.jpg', '복지용구 급여확인서 사진', '같은 서류 대장'], ['다른분_장기요양인정서.jpg', '이름이 다른 분의 인정서', '같은 서류 대장. 이름이 다르다고 알려 줍니다']];
+    let d = document.getElementById('tr-dlg'); if (!d) { d = document.createElement('dialog'); d.id = 'tr-dlg'; d.setAttribute('aria-labelledby', 'tr-dlg-t'); document.body.appendChild(d); d.addEventListener('click', (e) => { if (e.target.id === 'tr-shut') d.close(); if (e.target.id === 'tr-bank') T.bank(); }); }
+    d.innerHTML = `<h2 id="tr-dlg-t">올려 볼 예시 파일</h2><p>모두 지어낸 이름과 내용입니다. 받은 뒤 적힌 곳에서 올려 보세요. 가지고 있는 파일을 올려도 이 브라우저 안에서만 읽습니다.</p>
+      <ul>${L.map(([f, n, w]) => `<li><div><b>${n}</b><span>${w}</span></div><a class="btn" href="sample/${encodeURIComponent(f)}" download="${f}">받기</a></li>`).join('')}
+      <li><div><b>통장 입금 내역 엑셀</b><span>5. 본인부담금 → 입금 맞추기 → 은행 입금내역 올리기</span></div><button type="button" class="btn" id="tr-bank">받기</button></li></ul><p class="tr-foot"><button type="button" class="btn main" id="tr-shut">닫기</button></p>`; d.showModal();
+  };
+  T.bank = async () => {
+    const LTC = window.LTC; await need(() => LTC.billing, 'billing'); await need(() => LTC.sheet, 'sheet');
+    const d = LTC.store.data, n = new Date(), day = `${n.getFullYear()}.${two(n.getMonth() + 1)}.${two(n.getDate())}`, rows = [['거래일시', '적요', '보낸분/받는분', '출금액(원)', '입금액(원)', '잔액(원)', '거래점']], had = (d.deposits || []).map((x) => x.name); let sum = 3000000;
+    LTC.billing.monthsWith(d).filter((ym) => ym < day.slice(0, 7).replace('.', '-')).slice(-3).forEach((ym) => LTC.billing.monthRows(d, ym).filter((r) => r.left > 0 && !had.includes(r.client.name) && !had.includes(r.client.guardian)).forEach((r) => { const i = rows.length; sum += r.left; rows.push([`${day} 09:${two(10 + i)}`, '타행이체', i % 2 ? r.client.name : r.client.guardian || r.client.name, 0, r.left, sum, '예시은행']); }));
+    rows.push([`${day} 11:20`, '타행이체', '모르는분', 0, 30000, sum + 30000, '예시은행']); LTC.ui.download('예시_통장입금내역.xlsx', LTC.sheet.writeXlsx(rows, '거래내역'));
+  };
+})();
