@@ -1,4 +1,4 @@
-/* 체험 사이트: 기기마다 4시간만 쓸 수 있게 하고, 남은 시간을 보여 준다. 다른 화면 파일보다 먼저 열린다 */
+/* 체험 사이트: 기기마다 24시간만 쓸 수 있게 하고, 남은 시간을 보여 준다. 다른 화면 파일보다 먼저 열린다 */
 (() => {
   const KEY = 'mie-trial', page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index', q = new URLSearchParams(location.search), ls = (v) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); return JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { return null; } };
   const T = window.LTC_TRIAL = { look: page === 'flow' && q.get('look') === '1', inner: false };
@@ -28,7 +28,7 @@
   if (T.inner || page === 'start' || page === 'end') return;
   const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
   if (left === null) { go('start.html'); return; }
-  if (left <= 0) { if (!T.look) go('end.html'); } else if (T.look) root.dataset.early = '1';
+  if (left <= 0) { if (!T.look) { root.style.visibility = 'hidden'; T.ask('check').then((v) => { if (v.state === 'on') location.reload(); else go('end.html'); }).catch(() => go('end.html')); return; } } else if (T.look) root.dataset.early = '1';
   const check = () => T.ask('check').then((v) => { if (v.state === 'new') go('start.html'); else if (v.state === 'over' && !T.look) go('end.html'); }).catch(() => {});
   if (Date.now() - ((ls() || {}).at || 0) > 1800000) check(); setInterval(check, 1800000); if (!T.look) count();
 
