@@ -142,6 +142,7 @@
         data.trips.plans.push(p); }); }
     notes.forEach((r) => { delete r.at; });
     data.budgetSched = {}; [y - 1, y, y + 1].forEach((q) => { [[`${q}:plan`, `${q - 1}-12-22`], [`${q}:planPost`, `${q}-01-06`], [`${q - 1}:settle`, `${q}-03-24`], [`${q - 1}:settlePost`, `${q}-04-08`]].forEach(([k, d]) => { if (work(d) <= today) data.budgetSched[k] = work(d); }); });
+    if (LTC.signs) LTC.signs.demo(data);
     return LTC.store && LTC.store.normalize ? LTC.store.normalize(data) : data;
   }
   LTC.trialSeed = { build };
