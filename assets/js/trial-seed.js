@@ -122,6 +122,10 @@
     if (LTC.pact) clients.forEach((c, i) => { const d = LTC.pact.draft(c, data, today), at = d.date, to = c.certTo && c.certTo > d.from ? c.certTo : d.to;
       data.formDocs.push({ id: id('w'), fid: LTC.pact.FID, pid: c.id, at: `${at}T10:00:00.000Z`, year: at.slice(0, 4), pact: LTC.pact.clean(Object.assign({}, d, { to, calcDay: 5, billDay: 10, told: at, toldBy: c.keeper || S(16), how: '대면', heardBy: c.guardian || c.name, heard: true, signed: at, sgC: T.SIGN(i), sgG: T.SIGN(i + 20), copy: i === 5 ? '' : at, sent: i === 12 ? '' : work(add(at, 1)) })) }); });
 
+    /* 개인정보 동의서: 계약한 날·입사한 날에 받은 것. 수급자와 직원 한 분씩은 아직 서명을 받지 않았다 */
+    if (LTC.consent) [['client', clients], ['staff', staff]].forEach(([type, l]) => l.forEach((c, i) => { const C = type === 'client', dl = C && LTC.pact ? LTC.pact.list(data, c.id)[0] : null, at = C ? (dl ? dl.pact.date : today) : c.joined || c.hired || `${y}-01-05`, wait = i === (C ? 15 : 13);
+      data.formDocs.push({ id: id('w'), fid: LTC.consent.FID[type], pid: c.id, at: `${at} 10:00`, on: LTC.consent.toOn(type, LTC.consent.ASK[type].map((q, j) => (j === 3 && i % 4 === 0 ? 'n' : 'y'))), ag: LTC.consent.clean({ told: at, toldBy: C ? c.keeper || S(16) : S(19), how: '대면', heardBy: C ? c.guardian || c.name : c.name, name: c.name, guardian: C ? c.guardian : '', rel: C ? c.guardianRel : '', signed: wait ? '' : at, sgC: wait ? '' : T.SIGN(i), sgG: C && !wait ? T.SIGN(i + 20) : '', copy: wait ? '' : at, officer: (data.org || {}).owner }) }); }));
+
     /* 본인부담금: 지난 달들은 대개 받았고, 지난달 몇 분은 통장 내역을 맞추기 전 */
     const how = ['계좌이체', '계좌이체', '현금', '카드'];
     for (let k = SPAN; k >= 1; k -= 1) { const m = shift(ym, -k), next = shift(m, 1), bills = LTC.computeMonth(data, m).bills || [], pays = [];
