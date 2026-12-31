@@ -7,14 +7,26 @@
 
   /* 같은 기기인지 알아보는 특징: 화면 크기, 그래픽, 브라우저 종류 */
   T.traits = () => { let g = ''; try { const c = document.createElement('canvas').getContext('webgl'), x = c.getExtension('WEBGL_debug_renderer_info'); g = c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER); } catch (e) { /* 모름 */ } const n = navigator; return [n.userAgent.replace(/\d+(\.\d+)*/g, '#'), screen.width, screen.height, window.devicePixelRatio, n.hardwareConcurrency, n.maxTouchPoints, n.language, Intl.DateTimeFormat().resolvedOptions().timeZone, g].join('|').slice(0, 590); };
-  T.ask = async (act) => { const was = ls() || {}, r = await fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', body: JSON.stringify({ act, id: was.id, look: T.traits() }) }); if (r.status === 429) throw Error('many'); if (!r.ok) throw Error('server'); const v = await r.json(); if (v.id) ls({ id: v.id, end: v.end, gap: v.now - Date.now(), at: Date.now() }); return v; };
+  T.ask = async (act) => { const was = ls() || {}, r = await fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', body: JSON.stringify({ act, id: was.id, look: T.traits(), use: used() }) }); if (r.status === 429) throw Error('many'); if (!r.ok) throw Error('server'); const v = await r.json(); if (v.id) ls({ id: v.id, end: v.end, gap: v.now - Date.now(), at: Date.now() }); return v; };
+  /* 쓴 시간: 화면이 보이고 3분 안에 누르거나 움직였을 때만 센다. 이 브라우저에 모아 두고 5분마다, 그리고 화면을 떠날 때 보낸다 */
+  const USE = 'mie-trial-use'; const got = () => { try { return JSON.parse(localStorage.getItem(USE) || '{}') || {}; } catch (e) { return {}; } }, keepUse = (v) => { try { localStorage.setItem(USE, JSON.stringify(v)); } catch (e) { /* 무시 */ } }, used = () => { const v = got(), s = ls() || {}; return v.id === s.id ? v.s || 0 : 0; };
+  T.send = () => { const s = ls() || {}, v = got(); if (!s.id || v.id !== s.id || (v.s || 0) - (v.sent || 0) < 20) return; const body = JSON.stringify({ act: 'use', id: s.id, use: v.s }); let ok = false; try { ok = navigator.sendBeacon('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', body); } catch (e) { /* 아래에서 다시 */ } if (!ok) fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', keepalive: true, body }).catch(() => {}); keepUse(Object.assign(v, { sent: v.s })); };
+  function count() {
+    let hand = Date.now(); const alive = () => { hand = Date.now(); }; ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((k) => window.addEventListener(k, alive, { passive: true, capture: true }));
+    setInterval(() => { const s = ls(); if (!s || !s.id || document.visibilityState !== 'visible' || Date.now() - hand > 180000 || !(T.left() > 0)) return; let v = got(); if (v.id !== s.id) v = { id: s.id, s: 0, sent: 0 }; if (Date.now() - (v.t || 0) < 900) return; v.s += 1; v.t = Date.now(); keepUse(v); if (v.s - (v.sent || 0) >= 300) T.send(); }, 1000);   // 창을 둘 열어도 한 번만 센다
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') T.send(); }); window.addEventListener('pagehide', T.send);
+  }
+  /* 지피티: 체험용 횟수 안에서 실제로 나눈다 */
+  T.memo = async (p) => { const s = ls() || {}, r = await fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', body: JSON.stringify({ act: 'memo', id: s.id, kind: p.kind, lines: p.lines }) }).catch(() => null), b = r ? await r.json().catch(() => ({})) : {}; if (!r || !r.ok || !b.pieces) throw Error(b.error || '지피티에 닿지 못했습니다. 인터넷을 확인해 주세요.'); T.aiLeft = Math.max(0, b.limit - b.n); return b; };
+  const EX = { duty: '식사량이 반 공기로 줄었고 국은 다 드심\n보호자 말로는 밤에 두 번 깬다고 함\n지팡이 짚고 마당까지 걸으심, 지난달과 비슷\n욕실 앞에 미끄럼 방지 매트를 깔아 드림', review: '밤에 화장실 가다 자주 휘청거리심\n식사는 전보다 잘 드심\n보호자가 목욕을 한 번 더 받고 싶다고 함', need: '무릎이 아파 오래 서 있기 힘들다고 하심\n딸이 저녁마다 전화한다고 함\n약 먹는 시간을 자주 잊어버림' };
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-tr-ex]'); if (!b) return; const at = b.closest('[data-ai]'), t = at.querySelector('[data-ai-t]'); t.value = EX[at.dataset.ai] || EX.duty; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); });
   T.left = () => { const s = ls(); return s && s.end ? s.end - (Date.now() + (s.gap || 0)) : null; };
   if (T.inner || page === 'start' || page === 'end') return;
   const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
   if (left === null) { go('start.html'); return; }
   if (left <= 0) { if (!T.look) go('end.html'); } else if (T.look) root.dataset.early = '1';
   const check = () => T.ask('check').then((v) => { if (v.state === 'new') go('start.html'); else if (v.state === 'over' && !T.look) go('end.html'); }).catch(() => {});
-  if (Date.now() - ((ls() || {}).at || 0) > 1800000) check(); setInterval(check, 1800000);
+  if (Date.now() - ((ls() || {}).at || 0) > 1800000) check(); setInterval(check, 1800000); if (!T.look) count();
 
   /* 남은 시간: 제목 줄 오른쪽 끝, 휴대폰은 위 띠 오른쪽 */
   const chip = document.createElement('span'); chip.id = 'tr-time'; chip.setAttribute('role', 'timer');

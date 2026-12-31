@@ -80,7 +80,7 @@
   function box(S, kind) {
     if (!ready()) return ''; const x = S.ai = S.ai || { t: '' }, r = x.r;
     return `<section class="au-i au-ai" data-ai="${kind}"><h3>메모 한 번에 넣기 <small>통째로 적은 메모를 지피티가 아래 항목에 나눠 넣습니다</small></h3><textarea rows="3" data-ai-t aria-label="나눌 메모" placeholder="${esc(EX[kind])}">${esc(x.t)}</textarea>
-      <div class="au-aib"><button type="button" class="btn main" data-ai-go${x.busy ? ' disabled' : ''}>${x.busy ? '나누는 중' : '나눠 넣기'}</button><span>이름·번호·주소는 가리고 보냅니다.</span><button type="button" class="link" data-ai-see>${x.see ? '보낼 글 닫기' : '보낼 글 보기'}</button></div>
+      <div class="au-aib"><button type="button" class="btn main" data-ai-go${x.busy ? ' disabled' : ''}>${x.busy ? '나누는 중' : '나눠 넣기'}</button><span>이름·번호·주소는 가리고 보냅니다. 체험판은 기기마다 10번까지 쓸 수 있습니다.</span><button type="button" class="link" data-tr-ex>예시 메모 넣기</button><button type="button" class="link" data-ai-see>${x.see ? '보낼 글 닫기' : '보낼 글 보기'}</button></div>
       <div data-ai-pre${x.see ? '' : ' hidden'}></div>${r ? `<p class="au-ok" role="status">${esc(r.names.join(', '))}에 ${r.n}가지를 넣었습니다. 아래에서 확인하고 고치세요.${r.raw ? ` ${r.raw}줄은 메모에 적은 말 그대로 넣었습니다.` : ''}${r.want ? ' 새로 바라는 급여의 이름을 적어 주세요.' : ''}</p>${r.left.length ? `<div class="au-ask"><h3>넣지 못한 줄 ${r.left.length}개</h3><ul>${r.left.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}` : ''}</section>`;
   }
   /* 처음 한 번: 보내는 것과 동의서 문구를 확인한다 */
@@ -88,7 +88,7 @@
     if ((store.data.org || {}).aiOk) return Promise.resolve(true);
     return new Promise((ok) => {
       const d = document.createElement('dialog'); d.className = 'ask'; d.id = 'au-agree'; d.setAttribute('aria-labelledby', 'aa-t'); let yes = false;
-      d.innerHTML = `<form method="dialog"><div class="body"><h2 id="aa-t">지피티에 보내기 전에 확인해 주세요</h2><p>메모에는 건강 상태가 들어 있습니다. 적은 메모만 오픈AI(미국 회사)로 보냅니다.</p><ul><li>가리는 것: 이름, 전화번호, 주소, 인정번호, 주민등록번호, 생년월일</li><li>보내지 않는 것: 수급자 정보, 급여 자료, 지난 기록, 올린 파일</li><li>오픈AI 안내: 보낸 글을 학습에 쓰지 않으며, 점검 기록에 최대 30일 남을 수 있음</li></ul><label class="ck"><input type="checkbox" id="aa-c"> 수급자 동의서에 ‘외부 AI에 처리를 맡김’ 내용이 있는 것을 확인했습니다</label></div><div class="foot"><button type="submit" class="btn main" id="aa-ok" disabled>확인하고 쓰기</button><button type="button" class="btn" id="aa-no">닫기</button></div></form>`;
+      d.innerHTML = `<form method="dialog"><div class="body"><h2 id="aa-t">지피티에 보내기 전에 확인해 주세요</h2><p>메모에는 건강 상태가 들어 있습니다. 적은 메모만 오픈AI(미국 회사)로 보냅니다.</p><ul><li>가리는 것: 이름, 전화번호, 주소, 인정번호, 주민등록번호, 생년월일</li><li>보내지 않는 것: 수급자 정보, 급여 자료, 지난 기록, 올린 파일</li><li>오픈AI 안내: 보낸 글을 학습에 쓰지 않으며, 점검 기록에 최대 30일 남을 수 있음</li></ul><label class="ck"><input type="checkbox" id="aa-c"> 실제 어르신 이야기가 아니라 지어낸 메모만 적겠습니다</label></div><div class="foot"><button type="submit" class="btn main" id="aa-ok" disabled>확인하고 쓰기</button><button type="button" class="btn" id="aa-no">닫기</button></div></form>`;
       d.addEventListener('change', () => { d.querySelector('#aa-ok').disabled = !d.querySelector('#aa-c').checked; }); d.addEventListener('submit', () => { if (!d.querySelector('#aa-c').checked) return; yes = true; }); d.querySelector('#aa-no').addEventListener('click', () => d.close());
       d.addEventListener('close', () => { d.remove(); if (yes) { store.data.org.aiOk = { at: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), v: 1 }; store.save(); } ok(yes); }); document.body.appendChild(d); d.showModal();
     });
