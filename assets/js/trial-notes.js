@@ -92,6 +92,14 @@
     const g = m === 120 ? [40, 20, 60] : m === 240 ? [120, 20, 100] : [60, 20, 100]; return `신체활동 ${g[0]}분, ${mind} ${g[1]}분, 가사 및 일상생활 ${g[2]}분 / ${st} / ${memo}`;
   }
 
+  /* 기록지에 체크한 항목과 서명. 서명은 지어낸 획이다 */
+  const SIGN = (i) => { const l = [[28, 62], [52, 34], [70, 70], [96, 40], [124, 66], [152, 38], [186, 60], [230, 46]].map(([a, b], k) => [a + (i * 7 + k * 5) % 13, b + (i * 11 + k * 7) % 17]); return l.map(([a, b], k) => `${k ? 'L' : 'M'}${a} ${b}`).join(''); };
+  function visitRec(i, ago, n, service) {
+    const s = stateAt(i, ago), by = s.ill.includes('치매') ? '배우자' : i % 5 === 0 ? '자녀' : '본인'; const sg = { w: SIGN(i + 20), c: SIGN(i) };
+    if (service === 'bath') return { place: '가정내(이동식)욕조', way: ['목욕의자'], pre: ['배뇨·배변', '욕창', '얼굴색·피부색'], post: ['얼굴색·피부색', '몸단장', '주변정리'], sg: Object.assign({ w2: SIGN(i + 40) }, sg), by };
+    const it = [0, 2, 4].concat((i + n) % 4 === 0 ? [1] : [], i % 2 ? [5] : []); if (service !== 'family') { it.push(6); if (n % 9 === 0) it.push(7); } return { it: it.sort((a, b) => a - b), sg, by };
+  }
+
   function build(x) {
     const { data, clients, CLIENTS, today, id, add, wd, work, shift, ym, from, S, hand } = x, K = LTC.formKit, A = LTC.autoDuty, R = LTC.autoReview, AN = LTC.autoNeed, y = Number(ym.slice(0, 4)), notes = data.notes, F = {};
     const flat = (s) => String(s).replace(/[\s·.,()/]/g, ''), key = (t, re, sec) => { const c = `${t}|${re}|${sec}`; if (F[c]) return F[c]; const r = K.rowsOf(K.SPECS[t]).find((q) => q.type !== 'h' && (sec === undefined || q.secNo === sec) && re.test(q.key)); if (!r) throw new Error(`칸 없음 ${c}`); return (F[c] = r.key); };
@@ -220,6 +228,6 @@
     staff.slice(16).forEach((s, j) => { let n = j; for (let d = `${shift(ym, -2)}-01`; d <= today; d = add(d, 1)) { if (wd(d) % 6 === 0 || HOL(d)) continue; const g = JOB[s.job], a = g[n % g.length], by = {}; n += 1; data.notes.forEach((r) => { if (r.date === d && r.staffId === s.id && LB[r.type]) (by[r.clientId] = by[r.clientId] || new Set()).add(LB[r.type]); }); const real = Object.entries(by).map(([c, l]) => `${nm[c]} 어르신 ${[...l].join('·')}`); out.push({ id: id('m'), type: 'log', clientId: s.id, date: d, staffId: s.id, text: '', x: { did: real.concat(a[0]).join('\n'), next: a[1] } }); } });
     out.sort((p, q) => p.date.localeCompare(q.date));
   }
-  LTC.trialNotes = { P, stateAt, visitNote, weekText, build, staffNotes };
+  LTC.trialNotes = { P, stateAt, visitNote, visitRec, weekText, build, staffNotes };
   if (typeof module === 'object') module.exports = LTC;
 })(typeof window === 'undefined' ? globalThis : window);
