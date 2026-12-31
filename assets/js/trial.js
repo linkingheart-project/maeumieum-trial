@@ -21,6 +21,10 @@
   const EX = { duty: '식사량이 반 공기로 줄었고 국은 다 드심\n보호자 말로는 밤에 두 번 깬다고 함\n지팡이 짚고 마당까지 걸으심, 지난달과 비슷\n욕실 앞에 미끄럼 방지 매트를 깔아 드림', review: '밤에 화장실 가다 자주 휘청거리심\n식사는 전보다 잘 드심\n보호자가 목욕을 한 번 더 받고 싶다고 함', need: '무릎이 아파 오래 서 있기 힘들다고 하심\n딸이 저녁마다 전화한다고 함\n약 먹는 시간을 자주 잊어버림' };
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-tr-ex]'); if (!b) return; const at = b.closest('[data-ai]'), t = at.querySelector('[data-ai-t]'); t.value = EX[at.dataset.ai] || EX.duty; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); });
   T.left = () => { const s = ls(); return s && s.end ? s.end - (Date.now() + (s.gap || 0)) : null; };
+  /* 체험판에서는 지우지 못한다: 지우는 단추를 누르면 안내만 나온다. 확인 창으로 묻는 길은 links.js와 ui.js에서 한 번 더 막는다 */
+  T.stay = () => { const say = '체험판에서는 지울 수 없습니다. 고치거나 새로 넣는 것은 할 수 있습니다.', L = window.LTC; if (L && L.ui && L.ui.toast) L.ui.toast(say); };
+  const DEL = /지우기|지우고|삭제|지움|초기화|비우기|빼기|^[×✕]$/;
+  window.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, [role=button]:not(td):not(tr), a.del'); if (!b || b.closest('#tr-dlg')) return; const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); if (!(t.length < 30 && DEL.test(t)) && !DEL.test(b.getAttribute('aria-label') || '')) return; e.preventDefault(); e.stopImmediatePropagation(); T.stay(); }, true);
   if (T.inner || page === 'start' || page === 'end') return;
   const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
   if (left === null) { go('start.html'); return; }
@@ -37,6 +41,10 @@
     tick(); setInterval(tick, 1000); seat(); new MutationObserver(seat).observe(document.body, { childList: true, subtree: true });
     if (T.look) document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !a.closest('#tr-time') && !/^#/.test(a.getAttribute('href'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   });
+  /* 가상 자료가 새로 채워지기 전에 시작한 기기: 바꿀지 한 번 묻는다 */
+  if (page === 'index' && !T.look) { let n = 0; const see = setInterval(() => { const D = window.LTC && window.LTC.store && window.LTC.store.data; if ((n += 1) > 40) clearInterval(see); if (!D || !(D.clients || []).length) return; clearInterval(see); let no = ''; try { no = localStorage.getItem('mie-trial-old'); } catch (e) { /* 무시 */ } if (D.trialSeed !== 1 || no) return;
+    const d = document.createElement('dialog'); d.id = 'tr-dlg'; d.setAttribute('aria-labelledby', 'tr-dlg-t'); d.innerHTML = '<h2 id="tr-dlg-t">가상 자료가 새로 채워졌습니다</h2><p>수급자 20명과 직원 20명의 기록이 모두 들어 있는 자료로 바꿀 수 있습니다. 바꾸면 이 브라우저에서 고친 내용은 없어집니다. 남은 시간은 그대로입니다.</p><p class="tr-foot"><a class="btn main" href="start.html?fresh=1">새 자료로 바꾸기</a> <button type="button" class="btn" id="tr-shut">지금 자료 그대로 쓰기</button></p>';
+    document.body.appendChild(d); d.addEventListener('close', () => { try { localStorage.setItem('mie-trial-old', '1'); } catch (e) { /* 무시 */ } d.remove(); }); d.querySelector('#tr-shut').onclick = () => d.close(); d.showModal(); }, 250); }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tr-files')) window.LTC_TRIAL.files(); });
 
   /* 올려 볼 예시 파일. 모두 지어낸 이름과 내용이다 */

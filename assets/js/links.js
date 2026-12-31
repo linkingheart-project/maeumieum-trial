@@ -173,6 +173,7 @@
   const plainConfirm = window.confirm, day = (d) => String(d || '').replace(/-/g, '.'), MAX = 300;
   /* o: { title 묻는 말, sections, note 덧붙일 말, verb 단추 글, free 연결 없는 사람 수, alt: 다른 처리 단추 글 } → 'yes' | 'free' | 'alt' | '' */
   LTC.links.ask = function (o) {
+    if (/지우|삭제|빼기/.test(o.verb || '지우기')) { window.LTC_TRIAL.stay(); return Promise.resolve(''); }
     const esc = LTC.ui.esc, S = o.sections || [], n = count(S), cnt = (f) => S.filter((s) => (f === GONE) === (s.fate === GONE)).reduce((a, s) => a + (s.n || s.rows.length), 0), gone = cnt(GONE);
     if (window.confirm !== plainConfirm) return Promise.resolve(window.confirm(`${o.title}${n ? ` 연결된 자료 ${n}건` : ''}`) ? 'yes' : ''); // 점검 도구가 바꿔 끼운 경우
     const span = (s) => { const l = s.rows.map((r) => r.d).filter(Boolean).sort(); return l.length ? (l[0] === l[l.length - 1] ? day(l[0]) : `${day(l[0])} ~ ${day(l[l.length - 1])}`) : ''; };
