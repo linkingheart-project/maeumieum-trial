@@ -228,6 +228,6 @@
     staff.slice(16).forEach((s, j) => { let n = j; for (let d = `${shift(ym, -2)}-01`; d <= today; d = add(d, 1)) { if (wd(d) % 6 === 0 || HOL(d)) continue; const g = JOB[s.job], a = g[n % g.length], by = {}; n += 1; data.notes.forEach((r) => { if (r.date === d && r.staffId === s.id && LB[r.type]) (by[r.clientId] = by[r.clientId] || new Set()).add(LB[r.type]); }); const real = Object.entries(by).map(([c, l]) => `${nm[c]} 어르신 ${[...l].join('·')}`); out.push({ id: id('m'), type: 'log', clientId: s.id, date: d, staffId: s.id, text: '', x: { did: real.concat(a[0]).join('\n'), next: a[1] } }); } });
     out.sort((p, q) => p.date.localeCompare(q.date));
   }
-  LTC.trialNotes = { P, stateAt, visitNote, visitRec, weekText, build, staffNotes };
+  LTC.trialNotes = { SIGN, P, stateAt, visitNote, visitRec, weekText, build, staffNotes };
   if (typeof module === 'object') module.exports = LTC;
 })(typeof window === 'undefined' ? globalThis : window);

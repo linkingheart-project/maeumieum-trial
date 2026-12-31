@@ -118,6 +118,9 @@
 
     const x = { data, staff, clients, CLIENTS, today, id, add, wd, work, shift, ym, from: `${y - 1}-01-01`, S, hand, HOL, y, EDUS: LTC.notes.REQUIRED_EDU.concat(LTC.notes.EVAL_EDU) };
     T.build(x); T.staffNotes(x);
+    /* 이용계약서: 처음 이용한 날의 계약. 한 분은 계약통보서를 아직 안 보냈고, 한 분은 부본을 드린 날이 비어 있다 */
+    if (LTC.pact) clients.forEach((c, i) => { const d = LTC.pact.draft(c, data, today), at = d.date, to = c.certTo && c.certTo > d.from ? c.certTo : d.to;
+      data.formDocs.push({ id: id('w'), fid: LTC.pact.FID, pid: c.id, at: `${at}T10:00:00.000Z`, year: at.slice(0, 4), pact: LTC.pact.clean(Object.assign({}, d, { to, calcDay: 5, billDay: 10, told: at, toldBy: c.keeper || S(16), how: '대면', heardBy: c.guardian || c.name, heard: true, signed: at, sgC: T.SIGN(i), sgG: T.SIGN(i + 20), copy: i === 5 ? '' : at, sent: i === 12 ? '' : work(add(at, 1)) })) }); });
 
     /* 본인부담금: 지난 달들은 대개 받았고, 지난달 몇 분은 통장 내역을 맞추기 전 */
     const how = ['계좌이체', '계좌이체', '현금', '카드'];
