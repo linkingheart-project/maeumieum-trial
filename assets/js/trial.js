@@ -55,6 +55,7 @@
   };
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-beta]')) T.beta(); });
   if (!T.inner && !T.look && ['start', 'index'].includes(page)) document.addEventListener('DOMContentLoaded', () => { let was = ''; try { was = localStorage.getItem(SEEN); } catch (e) { /* 무시 */ } if (!was && (page === 'start' || T.left() > 0)) T.beta(); });
+  if (page === 'end' && !T.inner && (ls() || {}).id) T.ask('check').then((v) => { if (v.state === 'on') location.replace('index.html'); }).catch(() => {});   // 시간을 다시 받은 기기는 끝 화면에서 바로 들어간다
   if (T.inner || page === 'start' || page === 'end') return;
   const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
   if (left === null) { go('start.html'); return; }
@@ -65,7 +66,7 @@
   /* 남은 시간: 제목 줄 오른쪽 끝, 휴대폰은 위 띠 오른쪽 */
   const chip = document.createElement('span'); chip.id = 'tr-time'; chip.setAttribute('role', 'timer');
   const two = (n) => String(n).padStart(2, '0');
-  function tick() { const ms = T.left(); if (T.look) { chip.innerHTML = '<a href="end.html">보기 전용 · 닫기</a>'; return; } if (ms === null || ms <= 0) { go('end.html'); return; } const s = Math.ceil(ms / 1000); chip.className = s <= 1800 ? 'low' : ''; const t = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; if (!chip.firstChild) chip.innerHTML = '<small>남은 시간</small> <b></b>'; chip.querySelector('b').textContent = t; }
+  function tick() { const ms = T.left(); if (T.look) { chip.innerHTML = '<a href="end.html">보기 전용 · 닫기</a>'; return; } if (ms === null || ms <= 0) { go('end.html'); return; } if (ms > 31536e6) { chip.innerHTML = '<b>시간 제한 없음</b>'; return; } const s = Math.ceil(ms / 1000); chip.className = s <= 1800 ? 'low' : ''; const t = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; if (!chip.firstChild) chip.innerHTML = '<small>남은 시간</small> <b></b>'; chip.querySelector('b').textContent = t; }
   function seat() { const small = window.matchMedia('(max-width: 760px)').matches, at = small ? document.querySelector('#mtop') : document.querySelector('#app .pagehead .actions') || document.querySelector('#app .pagehead') || null, to = at || document.body; if (chip.parentElement !== to || (to === at && chip !== at.lastElementChild)) { to.appendChild(chip); chip.classList.toggle('free', !at); } chip.classList.toggle('free', !at); }
   document.addEventListener('DOMContentLoaded', () => {
     tick(); setInterval(tick, 1000); seat(); new MutationObserver(seat).observe(document.body, { childList: true, subtree: true });
