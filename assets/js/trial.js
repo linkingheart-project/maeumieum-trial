@@ -25,6 +25,36 @@
   T.stay = () => { const say = '체험판에서는 지울 수 없습니다. 고치거나 새로 넣는 것은 할 수 있습니다.', L = window.LTC; if (L && L.ui && L.ui.toast) L.ui.toast(say); };
   const DEL = /지우기|지우고|삭제|지움|초기화|비우기|빼기|^[×✕]$/;
   window.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button, [role=button]:not(td):not(tr), a.del'); if (!b || b.closest('#tr-dlg')) return; const t = (b.textContent || '').replace(/\s+/g, ' ').trim(); if (!(t.length < 30 && DEL.test(t)) && !DEL.test(b.getAttribute('aria-label') || '')) return; e.preventDefault(); e.stopImmediatePropagation(); T.stay(); }, true);
+  /* 처음 접속하면 뜨는 창: 24시간 안내와 베타테스터 모집. 닫아도 단추로 다시 연다 */
+  const SEEN = 'mie-beta', beta = (o) => fetch('https://kcoqugnxunsfjfcrronp.supabase.co/functions/v1/care-trial', { method: 'POST', credentials: 'omit', body: JSON.stringify(Object.assign({ look: T.traits() }, o)) }).then((r) => r.json().then((b) => { if (!r.ok) throw Error(b.error || ''); return b; }));
+  const ROWS = [['org', '기관명', 'text', 'organization', 60, ''], ['addr', '주소', 'text', 'street-address', 150, ''], ['email', '이메일', 'email', 'email', 100, ''], ['phone', '연락처', 'tel', 'tel', 20, ''], ['count', '현재 수급자 수', 'text', 'off', 4, '명']];
+  T.beta = () => {
+    let d = document.getElementById('tr-beta'); if (d) { if (!d.open) d.showModal(); return; }
+    d = document.createElement('dialog'); d.id = 'tr-beta'; d.setAttribute('aria-labelledby', 'tr-beta-t');
+    d.innerHTML = `<form novalidate><p class="tr-day"><b>24시간 이용 가능</b><span>이 기기에서 사용을 시작한 때부터 24시간 동안 쓸 수 있습니다</span></p>
+      <h2 id="tr-beta-t">베타테스터 모집</h2><p class="tr-say"><b>선착순 50개 기관</b><span>2월부터 사용할 수 있습니다</span></p><div class="tr-in">
+      <table>${ROWS.map(([k, n, t, a, m, u]) => `<tr><th scope="row"><label for="tb-${k}">${n}</label></th><td><input id="tb-${k}" name="${k}" type="${t}" maxlength="${m}" autocomplete="${a}"${k === 'count' ? ' inputmode="numeric"' : ''}>${u ? `<span>${u}</span>` : ''}</td></tr>`).join('')}</table>
+      <label class="tr-agree"><input type="checkbox" name="agree"><span><b>개인정보 수집·이용에 동의합니다</b><small>기관명, 주소, 이메일, 연락처, 수급자 수를 받아 베타테스터 안내에만 쓰고, 베타테스트가 끝나면 지웁니다.</small><small>동의하지 않아도 체험은 그대로 쓸 수 있습니다.</small></span></label>
+      <p class="tr-err" role="alert"></p></div><p class="tr-foot"><button type="button" class="tr-no" data-later>체험만 하기</button><button type="submit" class="tr-yes">신청하기</button></p></form>`;
+    document.body.appendChild(d); const f = d.querySelector('form'), err = d.querySelector('.tr-err'), yes = d.querySelector('.tr-yes'), el = (k) => f.elements[k], body = d.querySelector('.tr-in'), later = d.querySelector('[data-later]');
+    const over = (h, p) => { body.innerHTML = `<div class="tr-done"><b>${h}</b><span>${p}</span></div>`; yes.remove(); later.textContent = '닫기'; later.className = 'tr-yes'; later.focus(); };
+    const seen = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* 무시 */ } }; d.addEventListener('close', seen); later.onclick = () => { seen(); d.close(); }; d.addEventListener('keydown', (e) => { e.stopPropagation(); });
+    f.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); err.textContent = ''; });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); const v = { act: 'beta', agree: el('agree').checked }; ROWS.forEach(([k]) => { v[k] = el(k).value.trim(); });
+      const no = (k, t) => { err.textContent = t; el(k).setAttribute('aria-invalid', 'true'); el(k).focus(); }, empty = ROWS.find(([k]) => !v[k]);
+      if (empty) { no(empty[0], `${empty[1]}${/[명호]$/.test(empty[1]) ? '을' : /처$|소$|수$/.test(empty[1]) ? '를' : '을'} 적어 주세요.`); return; }
+      if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v.email)) { no('email', '이메일 주소를 다시 확인해 주세요.'); return; }
+      if (!/^\d{8,11}$/.test(v.phone.replace(/[\s-]/g, ''))) { no('phone', '연락처를 다시 확인해 주세요.'); return; }
+      if (!/^\d{1,4}$/.test(v.count)) { no('count', '현재 수급자 수를 숫자로 적어 주세요.'); return; }
+      if (!v.agree) { no('agree', '개인정보 수집·이용에 동의해야 신청할 수 있습니다.'); return; }
+      v.count = Number(v.count); yes.disabled = true; yes.textContent = '보내는 중입니다';
+      try { const r = await beta(v); if (r.full) over('모집이 끝났습니다', '선착순 50개 기관의 신청이 모두 찼습니다.'); else over(r.had ? '이미 신청하셨습니다' : '신청되었습니다', '적어 주신 이메일이나 연락처로 안내해 드리겠습니다.'); } catch (x) { err.textContent = (x.message && !/fetch|json|network/i.test(x.message) && x.message) || '보내지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.'; yes.disabled = false; yes.textContent = '신청하기'; }
+    });
+    d.showModal(); d.focus(); beta({ act: 'seats' }).then((r) => { if (r.open === false) over('모집이 끝났습니다', '선착순 50개 기관의 신청이 모두 찼습니다.'); }).catch(() => {});
+  };
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-beta]')) T.beta(); });
+  if (!T.inner && !T.look && ['start', 'index'].includes(page)) document.addEventListener('DOMContentLoaded', () => { let was = ''; try { was = localStorage.getItem(SEEN); } catch (e) { /* 무시 */ } if (!was && (page === 'start' || T.left() > 0)) T.beta(); });
   if (T.inner || page === 'start' || page === 'end') return;
   const go = (to) => { root.style.visibility = 'hidden'; location.replace(to); }, left = T.left();
   if (left === null) { go('start.html'); return; }
@@ -42,7 +72,7 @@
     if (T.look) document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href]'); if (a && !a.closest('#tr-time') && !/^#/.test(a.getAttribute('href'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   });
   /* 가상 자료가 새로 채워지기 전에 시작한 기기: 바꿀지 한 번 묻는다 */
-  if (page === 'index' && !T.look) { let n = 0; const see = setInterval(() => { const D = window.LTC && window.LTC.store && window.LTC.store.data; if ((n += 1) > 40) clearInterval(see); if (!D || !(D.clients || []).length) return; clearInterval(see); let no = ''; try { no = localStorage.getItem('mie-trial-old'); } catch (e) { /* 무시 */ } if (D.trialSeed !== 1 || no) return;
+  if (page === 'index' && !T.look) { let n = 0; const see = setInterval(() => { if (document.querySelector('#tr-beta[open]')) return; const D = window.LTC && window.LTC.store && window.LTC.store.data; if ((n += 1) > 40) clearInterval(see); if (!D || !(D.clients || []).length) return; clearInterval(see); let no = ''; try { no = localStorage.getItem('mie-trial-old'); } catch (e) { /* 무시 */ } if (D.trialSeed !== 1 || no) return;
     const d = document.createElement('dialog'); d.id = 'tr-dlg'; d.setAttribute('aria-labelledby', 'tr-dlg-t'); d.innerHTML = '<h2 id="tr-dlg-t">가상 자료가 새로 채워졌습니다</h2><p>수급자 20명과 직원 20명의 기록이 모두 들어 있는 자료로 바꿀 수 있습니다. 바꾸면 이 브라우저에서 고친 내용은 없어집니다. 남은 시간은 그대로입니다.</p><p class="tr-foot"><a class="btn main" href="start.html?fresh=1">새 자료로 바꾸기</a> <button type="button" class="btn" id="tr-shut">지금 자료 그대로 쓰기</button></p>';
     document.body.appendChild(d); d.addEventListener('close', () => { try { localStorage.setItem('mie-trial-old', '1'); } catch (e) { /* 무시 */ } d.remove(); }); d.querySelector('#tr-shut').onclick = () => d.close(); d.showModal(); }, 250); }
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tr-files')) window.LTC_TRIAL.files(); });

@@ -246,7 +246,7 @@
           }).join('')}</div></div>`;
         }).join('')}
       </nav>
-      <div class="railfoot">${me() ? `<a class="railme" href="settings.html"${here === 'settings' ? ' aria-current="page"' : ''}>${esc(me().name || '직원')} · 내 계정</a>` : ''}<div class="railbot"><small id="railsave"></small>${level(6) ? `<a class="railver" href="${link(`desk?open=rel:${RELEASE}`)}" title="출시노트 보기">v${RELEASE}</a>` : `<span class="railver">v${RELEASE}</span>`}</div><button type="button" id="tr-files">올려 볼 예시 파일 받기</button></div>`);
+      <div class="railfoot">${me() ? `<a class="railme" href="settings.html"${here === 'settings' ? ' aria-current="page"' : ''}>${esc(me().name || '직원')} · 내 계정</a>` : ''}<div class="railbot"><small id="railsave"></small>${level(6) ? `<a class="railver" href="${link(`desk?open=rel:${RELEASE}`)}" title="출시노트 보기">v${RELEASE}</a>` : `<span class="railver">v${RELEASE}</span>`}</div><button type="button" id="tr-files">올려 볼 예시 파일 받기</button><button type="button" id="tr-join" data-beta>베타테스터 신청</button></div>`);
     railSave(); showHere(); if (mini()) popPlace();
   }
   if ($('#rail')) railBind();
